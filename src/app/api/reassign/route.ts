@@ -82,7 +82,7 @@ export async function GET(req: Request) {
     (tokenMentorsByQ.get(t.questionId) ?? tokenMentorsByQ.set(t.questionId, new Set()).get(t.questionId)!).add(t.mentorId);
   }
 
-  // 대상: (해당 학교) · 미승인 멘토 · 미답변 토큰 · 질문에 아직 답변 없음 · 아직 재배정 안 됨
+  // 대상: (해당 학교) · 미승인 또는 숨김 멘토 · 미답변 토큰 · 질문에 아직 답변 없음 · 아직 재배정 안 됨
   const targets = tokens.filter((t) => {
     if (t.used) return false;
     const q = qById.get(t.questionId);
@@ -91,10 +91,12 @@ export async function GET(req: Request) {
     if (answeredQ.has(t.questionId)) return false; // 이미 답변된 질문 제외
     if (reassignedQ.has(t.questionId)) return false; // 이미 재배정된 질문 제외(중복 방지)
     if (singleOnly && (tokenMentorsByQ.get(t.questionId)?.size ?? 0) > 1) return false; // 여러 멘토 선택 질문 제외
-    return !isApproved(mById.get(t.mentorId));
+    const m = mById.get(t.mentorId);
+    return !isApproved(m) || !m?.active; // 미승인 또는 숨김(비활성) 멘토
   });
 
-  const approvedPool = mentors.filter((m) => isApproved(m));
+  // 대체 멘토 풀: 승인 + 활성(숨김 제외)
+  const approvedPool = mentors.filter((m) => isApproved(m) && m.active);
   const load = new Map<string, number>(); // 멘토별 배정 수(분산용)
   const LOAD_PENALTY = 0.6;
 
