@@ -36,7 +36,13 @@ export default async function QuestionDetailPage({
     listAnswers(question.id),
     getMentorsByIds(question.targetMentorIds),
   ]);
-  const reactions = await listReactionsByQuestion(question.id);
+  // 반응(reactions) 조회 실패가 답변 열람을 막지 않도록 안전 처리
+  let reactions: Awaited<ReturnType<typeof listReactionsByQuestion>> = [];
+  try {
+    reactions = await listReactionsByQuestion(question.id);
+  } catch {
+    reactions = [];
+  }
   const reactionsByAnswer = new Map<string, typeof reactions>();
   for (const r of reactions) {
     const arr = reactionsByAnswer.get(r.answerId) ?? [];

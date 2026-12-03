@@ -20,6 +20,10 @@ export async function GET(req: Request) {
     "payouts",
     "activity",
     "talkSessions",
+    "talkReservations",
+    "talkAttendance",
+    "settlements",
+    "reactions",
   ];
 
   const tables: Record<string, string> = {};
