@@ -33,9 +33,21 @@ export const usingSupabase = hasSupabase;
 
 export async function all<T = Record<string, unknown>>(c: Collection): Promise<T[]> {
   if (hasSupabase) {
-    const { data, error } = await supabase().from(TABLE[c]).select("*").limit(5000);
-    if (error) throw new Error(`[data.all ${c}] ${error.message}`);
-    return (data ?? []) as T[];
+    // PostgREST 는 요청당 최대 반환행(기본 1000)이 있어, range 로 페이지 단위 전체 조회
+    const PAGE = 1000;
+    const out: T[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase()
+        .from(TABLE[c])
+        .select("*")
+        .range(from, from + PAGE - 1);
+      if (error) throw new Error(`[data.all ${c}] ${error.message}`);
+      const rows = (data ?? []) as T[];
+      out.push(...rows);
+      if (rows.length < PAGE) break; // 마지막 페이지
+      if (from > 1_000_000) break; // 안전장치
+    }
+    return out;
   }
   return (db()[c] as unknown as T[]).map((x) => ({ ...(x as object) })) as T[];
 }

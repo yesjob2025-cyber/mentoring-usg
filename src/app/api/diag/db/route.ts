@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { count, usingSupabase, type Collection } from "@/lib/data";
+import { all, count, usingSupabase, type Collection } from "@/lib/data";
 
 // DB 진단: /api/diag/db?secret=<SEED_SECRET>
 // 각 테이블에 count 를 시도해 연결/테이블 상태를 개별 확인.
@@ -36,6 +36,18 @@ export async function GET(req: Request) {
     }
   }
 
+  // 전체 조회가 count 와 일치하는지(= 1000행 상한에 안 잘리는지) 확인
+  const fetched: Record<string, string> = {};
+  for (const c of ["answers", "questions", "answerTokens", "activity"] as Collection[]) {
+    try {
+      const n = (await all(c)).length;
+      const total = await count(c);
+      fetched[c] = n === total ? `ok (${n}/${total})` : `TRUNCATED (${n}/${total})`;
+    } catch (e) {
+      fetched[c] = `ERROR: ${(e as Error).message}`;
+    }
+  }
+
   return NextResponse.json({
     backend: usingSupabase ? "supabase" : "json",
     env: {
@@ -47,5 +59,6 @@ export async function GET(req: Request) {
         .slice(0, 8),
     },
     tables,
+    fetchedVsCount: fetched,
   });
 }
