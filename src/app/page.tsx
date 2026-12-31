@@ -5,8 +5,16 @@ import { toPublicMentor } from "@/lib/view";
 import { MentorTagBadges } from "@/components/mentor-badges";
 
 export default async function HomePage() {
-  const mentorCount = (await listMentors()).length;
-  const featured = (await featuredMentors(6)).map(toPublicMentor);
+  // DB 오류가 홈 전체를 죽이지 않도록 방어 (멘토 수/대표 멘토는 없으면 생략)
+  let mentorCount = 0;
+  let featured: ReturnType<typeof toPublicMentor>[] = [];
+  try {
+    const [all, feat] = await Promise.all([listMentors(), featuredMentors(6)]);
+    mentorCount = all.length;
+    featured = feat.map(toPublicMentor);
+  } catch (e) {
+    console.error("[home] mentor load failed:", (e as Error).message);
+  }
 
   return (
     <>
