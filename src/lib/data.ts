@@ -52,6 +52,34 @@ export async function all<T = Record<string, unknown>>(c: Collection): Promise<T
   return (db()[c] as unknown as T[]).map((x) => ({ ...(x as object) })) as T[];
 }
 
+// 서버에서 조건으로 필터해 필요한 행만 조회 (egress 절감 — all() 대신 사용)
+export async function where<T = Record<string, unknown>>(
+  c: Collection,
+  field: string,
+  value: string | number | boolean
+): Promise<T[]> {
+  if (hasSupabase) {
+    const PAGE = 1000;
+    const out: T[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase()
+        .from(TABLE[c])
+        .select("*")
+        .eq(field, value)
+        .range(from, from + PAGE - 1);
+      if (error) throw new Error(`[data.where ${c}.${field}] ${error.message}`);
+      const rows = (data ?? []) as T[];
+      out.push(...rows);
+      if (rows.length < PAGE) break;
+      if (from > 1_000_000) break;
+    }
+    return out;
+  }
+  return (db()[c] as unknown as Record<string, unknown>[])
+    .filter((r) => r[field] === value)
+    .map((x) => ({ ...(x as object) })) as T[];
+}
+
 export async function one<T = Record<string, unknown>>(
   c: Collection,
   idField: string,

@@ -1,5 +1,5 @@
 import "server-only";
-import { all, one, insert, insertMany, patch, remove } from "./data";
+import { all, one, where, insert, insertMany, patch, remove } from "./data";
 import { newId, newToken, hashPassword, verifyPassword } from "./crypto";
 import type {
   Mentor,
@@ -262,17 +262,13 @@ export async function listPublicQuestions(filter?: {
 }
 
 export async function listQuestionsBySchool(schoolId: string): Promise<Question[]> {
-  const rows = await all<Question>("questions");
-  return rows
-    .filter((q) => q.schoolId === schoolId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const rows = await where<Question>("questions", "schoolId", schoolId);
+  return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function listQuestionsByUser(userId: string): Promise<Question[]> {
-  const rows = await all<Question>("questions");
-  return rows
-    .filter((q) => q.authorUserId === userId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const rows = await where<Question>("questions", "authorUserId", userId);
+  return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function getQuestion(id: string): Promise<Question | undefined> {
@@ -286,10 +282,8 @@ export async function likeQuestion(id: string): Promise<void> {
 
 // ── 답변 ─────────────────────────────────────────────────
 export async function listAnswers(questionId: string): Promise<Answer[]> {
-  const rows = await all<Answer>("answers");
-  return rows
-    .filter((a) => a.questionId === questionId)
-    .sort((a, b) => b.likes - a.likes || a.createdAt.localeCompare(b.createdAt));
+  const rows = await where<Answer>("answers", "questionId", questionId);
+  return rows.sort((a, b) => b.likes - a.likes || a.createdAt.localeCompare(b.createdAt));
 }
 
 export async function getAnswerToken(token: string): Promise<AnswerToken | undefined> {
@@ -306,7 +300,7 @@ export async function answerCountByQuestion(): Promise<Map<string, number>> {
 
 /** 질문의 멘토별 답변 링크 (관리자 수동 발송·테스트용) */
 export async function answerLinksForQuestion(questionId: string) {
-  const tokens = (await all<AnswerToken>("answerTokens")).filter((t) => t.questionId === questionId);
+  const tokens = await where<AnswerToken>("answerTokens", "questionId", questionId);
   const mentors = await all<Mentor>("mentors");
   const byId = new Map(mentors.map((m) => [m.id, m]));
   return tokens.map((t) => {
@@ -467,8 +461,7 @@ export async function deleteQuestion(questionId: string): Promise<void> {
 export const REACTION_EMOJIS = ["🙏", "👍", "❤️", "👏", "😊"];
 
 export async function listReactionsByQuestion(questionId: string): Promise<AnswerReaction[]> {
-  const rows = await all<AnswerReaction>("reactions");
-  return rows.filter((r) => r.questionId === questionId);
+  return where<AnswerReaction>("reactions", "questionId", questionId);
 }
 
 /** 학생 반응 등록/수정 (답변당 1인 1반응, upsert). comment 는 최대 20자 */
@@ -482,8 +475,8 @@ export async function setReaction(input: {
 }): Promise<{ ok: boolean; error?: string }> {
   if (!REACTION_EMOJIS.includes(input.emoji)) return { ok: false, error: "허용되지 않은 반응입니다." };
   const comment = input.comment.trim().slice(0, 20);
-  const rows = await all<AnswerReaction>("reactions");
-  const existing = rows.find((r) => r.answerId === input.answerId && r.userId === input.userId);
+  const rows = await where<AnswerReaction>("reactions", "answerId", input.answerId);
+  const existing = rows.find((r) => r.userId === input.userId);
   if (existing) {
     await patch("reactions", "id", existing.id, { emoji: input.emoji, comment, createdAt: nowIso() });
   } else {
