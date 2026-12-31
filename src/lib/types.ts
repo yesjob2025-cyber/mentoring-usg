@@ -122,6 +122,21 @@ export interface AnswerReaction {
   createdAt: string;
 }
 
+/** 멘토 연말 설문 응답 (토큰 링크 기반) */
+export interface SurveyResponse {
+  token: string;
+  mentorId: string;
+  mentorName: string;
+  phone: string; // 스냅샷(승인 멘토)
+  rating?: number; // 전반적 만족도 1~5
+  good?: string; // 좋았던 점
+  improve?: string; // 개선 희망
+  nextYear?: string; // 내년 참여 의향: 예 / 고민 / 아니오
+  comment?: string; // 자유 의견
+  submittedAt?: string;
+  createdAt: string;
+}
+
 /** 멘토가 로그인 없이 답변할 수 있는 토큰 링크 */
 export interface AnswerToken {
   token: string;
@@ -224,4 +239,5 @@ export interface Database {
   talkReservations: TalkReservation[];
   settlements: SettlementConfirmation[];
   reactions: AnswerReaction[];
+  surveys: SurveyResponse[];
 }

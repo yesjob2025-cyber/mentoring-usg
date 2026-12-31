@@ -27,6 +27,7 @@ const TABLE: Record<Collection, string> = {
   talkReservations: "talk_reservations",
   settlements: "settlement_confirmations",
   reactions: "answer_reactions",
+  surveys: "survey_responses",
 };
 
 export const usingSupabase = hasSupabase;
@@ -153,7 +154,7 @@ export async function remove(c: Collection, idField: string, idValue: string): P
 
 export async function clear(c: Collection): Promise<void> {
   if (hasSupabase) {
-    const idField = c === "answerTokens" || c === "settlements" ? "token" : "id";
+    const idField = c === "answerTokens" || c === "settlements" || c === "surveys" ? "token" : "id";
     const { error } = await supabase().from(TABLE[c]).delete().neq(idField, "__never_matches__");
     if (error) throw new Error(`[data.clear ${c}] ${error.message}`);
     return;

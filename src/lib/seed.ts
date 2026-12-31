@@ -211,5 +211,6 @@ export function buildSeed(): Database {
     talkReservations: [],
     settlements: [],
     reactions: [],
+    surveys: [],
   };
 }
